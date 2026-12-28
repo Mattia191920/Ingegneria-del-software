@@ -1,24 +1,159 @@
-# Requisiti, Matrice Accessi e Use Case principali
+# Requisiti, matrice di accesso e casi d'uso
 
-## Requisiti Funzionali
-- **GU (Gestione Utente):** `RF_GU_1` reg. studente (Alta), `RF_GU_2` reg. associazione (Alta), `RF_GU_3` login (Alta), `RF_GU_4` logout (Alta), `RF_GU_5` modifica password (Media), `RF_GU_6` modifica nome/cognome ST o descrizione AS (Media).
-- **GA (Gestione Amministratore):** `RF_GA_1` validazione associazioni approva/rifiuta (Alta), `RF_GA_2` eliminazione evento non conforme + iscrizioni (Alta), `RF_GA_3` eliminazione account + eventi/iscrizioni associati (Alta).
-- **GE (Gestione Eventi):** `RF_GE_1` creazione evento (Alta), `RF_GE_2` eliminazione proprio evento + iscrizioni (Alta), `RF_GE_3` visualizzazione catalogo e dettaglio con filtro categoria (Alta), `RF_GE_4` iscrizione evento/lista d'attesa (Alta), `RF_GE_5` consultazione proprie iscrizioni e annullamento/uscita lista (Alta), `RF_GE_6` consultazione iscritti/lista d'attesa e promozione automatica FIFO (Alta).
+Fonti: RAD 1.0, SDD 1.0 (sez. 3.5).
 
-## RNF critici per il codice
-- `RNF_U_2` feedback esplicito esito/errore (Alta); `RNF_U_3` responsive (Media).
-- `RNF_A_1` atomicità/rollback (Alta); `RNF_A_2` controllo accessi per ruolo (Alta); `RNF_A_3` validazione input senza crash (Alta); `RNF_A_4` persistenza (Alta); `RNF_A_5` rispetto capienza in concorrenza (Alta); `RNF_A_6` password cifrate/hashate (Alta).
-- `RNF_P_1` risposta <= 5s (Alta); `RNF_P_2` >= 100 utenti contemporanei (Alta).
-- `RNF_OP_1/2` supervisione admin e account admin predefiniti (Alta); `RNF_LE_1` minimizzazione dati GDPR (Alta).
+## 1. Requisiti funzionali
 
-## Matrice di accesso (riassunto)
-- **Ospite:** reg. ST/AS, login, catalogo/filtro/dettaglio eventi (sola lettura).
-- **Studente:** logout, modifica password/nome/cognome, catalogo/filtro/dettaglio, iscrizione, annullamento/uscita lista, proprie iscrizioni.
-- **Associazione (`ATTIVO`):** logout, modifica password/descrizione, catalogo/filtro/dettaglio, crea evento, elimina **propri** eventi, vede iscritti e lista d'attesa dei **propri** eventi.
-- **Amministratore:** logout, modifica password, catalogo/filtro/dettaglio, crea evento istituzionale, elimina qualsiasi evento, vede iscritti/lista d'attesa, vede/approva/rifiuta richieste AS, elimina account.
+### 1.1 GU, Gestione Utente
+| ID | Requisito | Priorità |
+|---|---|---|
+| `RF_GU_1` | Registrazione studente | Alta |
+| `RF_GU_2` | Registrazione associazione | Alta |
+| `RF_GU_3` | Login; per le associazioni solo dopo la validazione | Alta |
+| `RF_GU_4` | Logout | Alta |
+| `RF_GU_5` | Modifica password | Media |
+| `RF_GU_6` | Modifica nome e cognome (studente) o descrizione (associazione) | Media |
 
-## 4 Use Case specificati (target unit test Category Partition)
-1. **UC_GU_1 (Registrazione — GL):** scelta tipo ST/AS -> validazione campi, dominio `@studenti.unisa.it` (email ST o `email_referente` AS), unicità email, password >= 8 char lettere+numeri -> hash -> ST creato attivo / AS creato `IN_ATTESA`. Errori: dati non validi, email già registrata.
-2. **UC_GA_1 (Accettare account associazione — AL):** admin apre lista `IN_ATTESA` -> seleziona dettagli -> Approva (`Stato = ATTIVO`) oppure Rifiuta (elimina riga, nessuna mail inviata). Errore: errore interno di aggiornamento.
-3. **UC_GE_1 (Creazione evento — AB):** AS attiva o AM compila titolo, categoria, data/ora (>= adesso), luogo, capienza (> 0), descrizione (opzionale) -> valida -> salva visibile in catalogo. Errori: campi mancanti/non validi, errore interno salvataggio.
-4. **UC_GE_2 (Iscrizione evento — MS):** ST loggato apre dettaglio evento non iniziato -> clicca Iscriviti -> verifica non già iscritto/in attesa -> transazione: se posti liberi `CONFERMATA`, altrimenti `IN_ATTESA`. Errori: già iscritto/in lista, errore salvataggio. Special: `RNF_A_5`, `RNF_P_1`.
+### 1.2 GA, Gestione Amministratore
+| ID | Requisito | Priorità |
+|---|---|---|
+| `RF_GA_1` | Consultazione, approvazione e rifiuto delle richieste delle associazioni | Alta |
+| `RF_GA_2` | Eliminazione di qualsiasi evento non conforme, con le iscrizioni | Alta |
+| `RF_GA_3` | Eliminazione di un account, con eventi e iscrizioni | Alta |
+
+### 1.3 GE, Gestione Eventi
+| ID | Requisito | Priorità |
+|---|---|---|
+| `RF_GE_1` | Creazione evento | Alta |
+| `RF_GE_2` | Eliminazione di un proprio evento, con le iscrizioni | Alta |
+| `RF_GE_3` | Catalogo e dettaglio, con filtro per categoria | Alta |
+| `RF_GE_4` | Iscrizione o inserimento in lista d'attesa | Alta |
+| `RF_GE_5` | Proprie iscrizioni, annullamento, uscita dalla lista | Alta |
+| `RF_GE_6` | Iscritti e lista d'attesa dei propri eventi, promozione automatica | Alta |
+
+## 2. Requisiti non funzionali che incidono sul codice
+In caso di conflitto l'affidabilità dei dati (DG_5) viene prima del tempo di risposta (DG_1).
+
+### 2.1 Usabilità
+| ID | Requisito | Priorità |
+|---|---|---|
+| `RNF_U_1` | Uso senza istruzioni | Alta |
+| `RNF_U_2` | Messaggio di esito per ogni operazione | Alta |
+| `RNF_U_3` | Interfaccia responsive | Media |
+
+### 2.2 Affidabilità
+| ID | Requisito | Priorità |
+|---|---|---|
+| `RNF_A_1` | Nessun dato parziale dopo un errore | Alta |
+| `RNF_A_2` | Accesso per ruolo | Alta |
+| `RNF_A_3` | Dati non validi rifiutati senza interruzioni | Alta |
+| `RNF_A_4` | Persistenza dopo il riavvio | Alta |
+| `RNF_A_5` | Capienza rispettata in concorrenza | Alta |
+| `RNF_A_6` | Password non reversibili | Alta |
+
+### 2.3 Prestazioni
+| ID | Requisito | Priorità |
+|---|---|---|
+| `RNF_P_1` | Risposta entro 5 secondi | Alta |
+| `RNF_P_2` | Almeno 100 utenti contemporanei | Alta |
+| `RNF_P_3` | Disponibilità 24 ore su 24, salvo manutenzione | Media |
+
+### 2.4 Supportabilità, operatività e aspetti legali
+| ID | Requisito | Priorità |
+|---|---|---|
+| `RNF_S_1` | Nuovi dati sugli eventi senza riprogettare | Media |
+| `RNF_S_2` | Modifiche confinate alla parte interessata | Media |
+| `RNF_OP_1` | Validazione e moderazione riservate all'Amministratore | Alta |
+| `RNF_OP_2` | Account Amministratore predefiniti | Alta |
+| `RNF_LE_1` | Si raccolgono solo i dati necessari, GDPR | Alta |
+
+## 3. Matrice di accesso
+| Operazione | Ospite | Studente | Associazione `ATTIVO` | Amministratore |
+|---|---|---|---|---|
+| Registrazione, login | sì | – | – | – |
+| Logout, modifica della propria password | – | sì | sì | sì |
+| Modifica dati account | – | nome, cognome | descrizione | – |
+| Catalogo, filtro, dettaglio evento | sì | sì | sì | sì |
+| Iscrizione, annullamento, uscita dalla lista | – | proprie, prima dell'inizio | – | – |
+| Elenco delle proprie iscrizioni | – | sì | – | – |
+| Creazione evento | – | – | sì | sì |
+| Eliminazione evento | – | – | solo propri | qualsiasi |
+| Iscritti e lista d'attesa | – | – | solo propri eventi | sì |
+| Richieste associazioni: elenco, approva, rifiuta | – | – | – | sì |
+| Eliminazione account (studenti e associazioni) | – | – | – | sì |
+
+## 4. Casi d'uso specificati
+I codici dei flussi (`4.a`, `6.b`) sono quelli del RAD e compaiono negli oracoli di `docs/testing.md`.
+
+### 4.1 UC_GU_1 Registrazione
+Autore: GL. Sottosistema: GestioneAccount.
+
+#### Flusso principale
+1. L'ospite sceglie Studente o Associazione.
+2. Compila i campi, tutti obbligatori:
+    - studente: nome, cognome, email istituzionale, password;
+    - associazione: nome, email, password, descrizione, email istituzionale del referente.
+3. Il sistema verifica:
+    - tutti i campi compilati;
+    - formato valido di ogni email;
+    - dominio `@studenti.unisa.it` per l'email dello studente e per quella del referente;
+    - email dell'account non già registrata;
+    - password di almeno 8 caratteri, con almeno una lettera e una cifra.
+4. Crea l'account: studente subito attivo, associazione `IN_ATTESA`.
+5. Mostra il messaggio:
+    - allo studente, l'invito al login;
+    - all'associazione, che l'accesso sarà negato finché la richiesta è in valutazione, che se approvata potrà accedere e che se rifiutata i dati saranno eliminati e potrà ripresentarla (`3.a6`).
+
+#### Flussi di errore
+- `6.a` dati non validi: segnala i campi da correggere, nessun account creato.
+- `6.b` email già registrata: lo comunica e propone il login.
+
+### 4.2 UC_GA_1 Accettare account associazione
+Autore: AL. Sottosistema: GestioneAccount.
+
+#### Flusso principale
+1. L'amministratore apre l'elenco delle richieste `IN_ATTESA`.
+2. Seleziona un'associazione e vede nome, descrizione, email, email del referente.
+3. Approva: stato `ATTIVO`, conferma, elenco aggiornato (passo 7).
+
+#### Flusso alternativo
+- `5.a` rifiuta: account eliminato, conferma, elenco aggiornato (`5.a2`).
+
+#### Flussi di errore
+- `6.a` errore interno: messaggio con invito a riprovare, stato invariato.
+- Dai casi di test: identificativo non valido, richiesta inesistente, account già attivo e utente non amministratore sono errori distinti, senza modifiche.
+
+#### Note
+L'associazione non riceve comunicazioni. Al login vede se la richiesta è ancora in valutazione.
+
+### 4.3 UC_GE_1 Creazione di un evento
+Autore: AB. Sottosistema: GestioneEventi.
+
+#### Flusso principale
+1. Associazione attiva o amministratore compila titolo, data e ora, descrizione, luogo, capienza, categoria.
+2. Il sistema verifica:
+    - titolo, categoria, data e ora, luogo e capienza compilati;
+    - data e ora non nel passato;
+    - capienza intera maggiore di zero.
+3. Salva l'evento associato all'organizzatore, subito visibile nel catalogo, e conferma.
+
+#### Flussi alternativi e di errore
+- `4.a` dati non validi: segnala i campi, il modulo resta compilato.
+- `5.a` errore nel salvataggio: invito a riprovare, nessun evento creato.
+- Ruolo non previsto: accesso negato, nessun evento creato.
+
+### 4.4 UC_GE_2 Iscrizione a un evento
+Autore: MS. Sottosistema: GestioneIscrizioni. Requisiti speciali: `RNF_A_5`, `RNF_P_1`.
+
+#### Flusso principale
+1. Lo studente apre il dettaglio e chiede l'iscrizione.
+2. Il sistema verifica che l'evento non sia iniziato, che lo studente non sia già iscritto o in lista, e i posti.
+3. Posti liberi: iscrizione `CONFERMATA`, conferma (passo 7).
+
+#### Flusso alternativo
+- `4.b` posti esauriti: iscrizione `IN_ATTESA` e messaggio (`4.b3`). È un esito positivo, non un errore.
+
+#### Flussi di errore
+- `4.a` già iscritto o già in lista: lo comunica, nessuna modifica.
+- `4.c` evento già iniziato: lo comunica, nessuna iscrizione.
+- `5.a` errore nel salvataggio: lo comunica, nessuna iscrizione.
