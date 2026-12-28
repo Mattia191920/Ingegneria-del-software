@@ -1,58 +1,131 @@
-# UniSaEvent — Istruzioni per Claude Code
+# UniSaEvent: istruzioni per Claude Code
 
-## Panoramica
-Piattaforma web-based per centralizzare eventi dell'Università degli Studi di Salerno e delle associazioni studentesche e gestirne le iscrizioni (con lista d'attesa).
+## 1. Panoramica
+Applicazione web che centralizza gli eventi dell'Università di Salerno e delle associazioni studentesche e ne gestisce le iscrizioni, con lista d'attesa. Progetto di Ingegneria del Software, team di 4 persone.
 
-## Stack tecnologico (da SDD 0.4)
-- Runtime/linguaggio: **Java 25**
-- Application server: **Apache Tomcat 11.0**
-- Database: **MySQL 8.0**
-- Build tool / view engine / libreria hashing password / framework test: **DA CONFERMARE** dal team prima di aggiungere dipendenze (non inventare scelte definitive senza chiedere).
-- Nota SoW (criteri di premialità, non ancora vincolati nell'SDD): build tool, CI (Travis), code review, tool testing avanzati (es. Mockito, Cobertura).
+Documenti di riferimento: RAD 1.0, SDD 1.0, ODD 1.0, Test Plan (TP) 1.0, Test Case Specification (TCS) 1.0. Se il codice richiesto contraddice un documento, segnalalo prima di scriverlo.
 
-## Architettura: Three-Tier chiusa + Event-Driven
-Regola ferrea: ogni layer comunica **solo** con il layer immediatamente inferiore.
-- `Interface Layer` (oggetti boundary / pagine e controller HTTP) -> chiama solo `Application Logic Layer`.
-- `Application Logic Layer` (oggetti control ed entity + validazioni) -> chiama solo `Storage Layer`.
-- `Storage Layer` (persistenza transazionale su MySQL) -> nessuna dipendenza verso i layer superiori.
+## 2. File da leggere in base al task
+Leggi solo quello che serve.
 
-### Sottosistemi (versione `ALTERNATIVE` dell'SDD)
-| Sottosistema | Layer | Responsabilità | RF coperti |
-|---|---|---|---|
-| `GestioneUtenteView` | Interface | Pagine registrazione, login, logout, modifica password e dati | `GU_1–6` |
-| `GestioneEventiView` | Interface | Catalogo, dettaglio evento, form creazione, eliminazione evento (anche moderazione `GA_2`), iscrizioni studente, elenco iscritti e lista d'attesa per organizzatore | `GE_1–6`, `GA_2` |
-| `AmministrazioneView` | Interface | Richieste associazioni, elenco eventi da moderare (rimanda al dettaglio in `GestioneEventiView`), eliminazione account | `GA_1`, `GA_3` |
-| `Autenticazione` | Application Logic | Login, logout, gestione sessione, verifica permessi a ogni richiesta | `GU_3`, `GU_4` |
-| `GestioneAccount` | Application Logic | Registrazione, modifica dati/password, validazione associazioni, eliminazione account | `GU_1, 2, 5, 6`, `GA_1`, `GA_3` |
-| `GestioneEventi` | Application Logic | Creazione, consultazione con filtro categoria, eliminazione (anche da admin) | `GE_1–3`, `GA_2` |
-| `GestioneIscrizioni` | Application Logic | Iscrizione, annullamento, lista d'attesa con promozione automatica FIFO, elenchi iscritti/iscrizioni | `GE_4–6` |
-| `Persistenza` | Storage | Lettura/scrittura su MySQL 8.0 in transazione | Tutti (indirettamente) |
+| File | Contenuto | Quando |
+|---|---|---|
+| `docs/architecture.md` | Sottosistemi, servizi, dipendenze, sessione, Facade, Bridge, avvio e guasti | **Prima di creare una classe** |
+| `docs/database-schema.md` | Tabelle, vincoli, transazioni | Persistenza e SQL |
+| `docs/requirements-and-uc.md` | RF, RNF, matrice di accesso, flussi dei 4 UC | Logica applicativa |
+| `docs/ui-routes.md` | Pagine, rotte, campi dei form | Servlet e JSP |
+| `docs/testing.md` | I 55 casi di test con input e oracoli | **Prima di toccare uno dei 4 UC** |
 
-## File di riferimento dettagliati
-Leggi solo il file necessario al task corrente:
-- `docs/database-schema.md` — schema MySQL, dizionario dati e vincoli DB vs application logic.
-- `docs/requirements-and-uc.md` — RF, RNF critici, matrice di accesso e i 4 UC specificati.
-- `docs/ui-routes.md` — path navigazionali e rotte/campi dei mock-up.
+## 3. Stack tecnologico
+- Java 25 (JDK 25), Servlet e JSP, HTML, CSS, JavaScript.
+- Apache Tomcat 11.0: i package sono `jakarta.*`, mai `javax.servlet.*`.
+- MySQL tramite JDBC. Niente ORM.
+- JUnit per i test di unità.
+- Non aggiungere dipendenze senza chiedere.
 
-## Regole di business NON negoziabili
-- **Fuori ambito (non implementare):** pagamenti, funzioni social, notifiche email reali, recupero password, app mobile nativa, integrazione con sistemi d'Ateneo.
-- **Eventi non modificabili:** un evento pubblicato non si modifica; si elimina (con le iscrizioni a cascata) e si ricrea.
-- **Amministratore:** account predefiniti nel sistema, non registrabili da UI.
-- **Associazioni:** dopo la registrazione restano `IN_ATTESA` e non possono fare login né creare eventi. Solo dopo approvazione (`ATTIVO`) possono operare. Il rifiuto **elimina** la riga (niente stato `RIFIUTATO`).
-- **Validazione registrazione:**
-    - Studente: email dominio `@studenti.unisa.it` e unica; password >= 8 caratteri alfanumerici (controllata **in chiaro** prima dell'hash).
-    - Associazione: email associazione valida e unica; `email_referente` dominio `@studenti.unisa.it`; password >= 8 caratteri alfanumerici (in chiaro prima dell'hash).
-- **Password:** salvare e confrontare esclusivamente hash non reversibile (`RNF_A_6`), mai in chiaro né in log/risposte.
-- **Eventi:** titolo, categoria (da tabella `CATEGORIA`), `data_ora` (non nel passato), luogo, `capienza` (intero > 0), descrizione opzionale. Ogni evento ha esattamente un organizzatore (`ASSOCIAZIONE` XOR `AMMINISTRATORE`).
-- **Posti e iscrizioni:**
-    - **Non** memorizzare i posti disponibili: calcolarli come `capienza - COUNT(iscrizioni CONFERMATA)`.
-    - Controllo capienza + inserimento `CONFERMATA`/`IN_ATTESA` **nella stessa transazione** (nessun overbooking con accessi concorrenti, `RNF_A_5` — priorità DG_5 su DG_1).
-    - Iscrizione, annullamento e uscita dalla lista d'attesa consentiti solo prima dell'inizio dell'evento.
-    - L'annullamento **elimina** la riga da `ISCRIZIONE` (niente stato `ANNULLATA` nel DB) e, se era `CONFERMATA`, promuove atomicamente il primo studente in `IN_ATTESA` (ordinato per `Data_ora_iscrizione` ASC).
-- **Feedback e sicurezza:** ogni operazione restituisce un messaggio esplicito di successo o motivo di errore (`RNF_U_2`); controllo ruoli/proprietà lato server a ogni richiesta (`RNF_A_2`).
-- **Priorità:** implementare prima i requisiti a priorità Alta (`GU_1–4`, `GA_1–3`, `GE_1–6`), poi Media (`GU_5–6`).
+## 4. Decisioni ancora aperte
 
-## Convenzioni di sviluppo e testing (SoW)
-- Sviluppo **pull-based** su GitHub: lavorare sempre su feature branch, mai commit diretti su `main`.
-- Scrivere metodi di business logic piccoli e disaccoppiati dalla View/Servlet per facilitare i unit test con **Category Partition** sui 4 UC specificati (`UC_GU_1`, `UC_GA_1`, `UC_GE_1`, `UC_GE_2`).
-- Prevedere predisposizione pulita per l'ODD (2 design pattern da individuare/documentare).
+### 4.1 Da confermare prima di procedere
+Versioni, librerie e strumenti: chiedi conferma prima di aggiungerli.
+
+| # | Tema | Proposta |
+|---|---|---|
+| 1 | Versione di MySQL | 8.4 LTS (la 8.0 è fuori supporto da aprile 2026) |
+| 2 | Build tool e versione di JUnit | Maven; JUnit Jupiter |
+| 3 | Libreria per l'hash delle password | Una libreria BCrypt; in alternativa PBKDF2 del JDK, senza dipendenze |
+| 4 | Connection pool | `DataSource` JNDI con il pool incluso in Tomcat; in alternativa HikariCP. Mai `DriverManager.getConnection` a ogni richiesta |
+| 5 | Strumenti per la premialità dello SoW | JaCoCo (almeno 0.8.14, per Java 25) e continuous integration. Lo SoW nomina Travis: chiedere al docente se va bene GitHub Actions |
+
+### 4.2 Da applicare come proposto
+Usa la proposta e dillo nel riepilogo del lavoro.
+
+| # | Tema | Proposta |
+|---|---|---|
+| 6 | Precisione di `Data_ora_iscrizione` | `DATETIME(6)`; l'SDD dice `DATETIME` (vedi `docs/database-schema.md`) |
+| 7 | Posto liberato dall'eliminazione di un account studente | Promuovere il primo in lista, come per l'annullamento |
+| 8 | Iscritti visibili all'Amministratore | Tutti gli eventi, come nella matrice di accesso dell'SDD |
+| 9 | `PersistenzaService` (SDD) e `AbstractPersistenza` (ODD) | Un solo punto di accesso: le classi del Bridge dell'ODD |
+
+## 5. Regole di architettura
+Three-tier chiusa, pattern MVC, controllo event-driven.
+
+### 5.1 Layer
+- **Interface Layer** (servlet e JSP): chiama solo le interfacce `*Service` dell'Application Logic Layer. Mai classi Control o Persistenza.
+- **Application Logic Layer:** chiama solo l'astrazione di Persistenza. Mai JDBC, `HttpServletRequest` o `HttpSession`.
+- **Storage Layer:** non dipende dai layer superiori. SQL e JDBC stanno solo in `PersistenzaMySQL`.
+
+### 5.2 Unica eccezione nello stesso layer
+GestioneAccount, GestioneEventi e GestioneIscrizioni usano Autenticazione per controllo accessi e hash.
+
+### 5.3 Sessione
+`HttpSession` vive solo nelle servlet: ne leggono l'ID dell'utente e lo passano alla Facade come richiedente. Autenticazione non la vede mai.
+
+### 5.4 Design pattern
+- **Facade:** un'interfaccia `XService` e una classe `XFacade` per ogni sottosistema applicativo.
+- **Bridge:** `AbstractPersistenza` delega a `PersistenzaImplementor`, realizzato da `PersistenzaMySQL` e `PersistenzaStub`.
+
+## 6. Regole di business non negoziabili
+
+### 6.1 Fuori ambito
+Pagamenti, funzioni social, notifiche email, recupero password, app mobile nativa, integrazione con i sistemi d'Ateneo.
+
+### 6.2 Account
+- **Amministratore:** account predefiniti nel database, non registrabili da interfaccia.
+- **Associazione:** nasce `IN_ATTESA` e non può fare login finché non è `ATTIVO`. Il rifiuto elimina l'account: non esiste lo stato `RIFIUTATO`.
+- **Email:** formato valido e unica. Per lo studente e per il referente dominio `@studenti.unisa.it`. L'email dell'associazione può avere qualsiasi dominio.
+
+### 6.3 Password
+- Almeno 8 caratteri, con almeno una lettera e almeno una cifra. **I simboli sono ammessi** (`abcd123!` è valida).
+- Si controlla in chiaro prima dell'hash.
+- Solo hash non reversibile, calcolato da Autenticazione. Mai password in chiaro in database, log, risposte o repository.
+
+### 6.4 Eventi
+- **Campi obbligatori:** titolo, categoria, data e ora, luogo, capienza. La descrizione è opzionale.
+- **Data e ora:** non nel passato, cioè `!dataOra.isBefore(adesso)`. **Uguale ad adesso è valido.**
+- **Capienza:** intera, maggiore di 0.
+- **Organizzatore:** uno solo, associazione XOR amministratore.
+- **Modifica:** un evento pubblicato non si modifica. Si elimina, con le iscrizioni a cascata, e si ricrea.
+
+### 6.5 Iscrizioni e lista d'attesa
+- **Posti disponibili:** mai memorizzati, sempre `Capienza - iscrizioni CONFERMATA`.
+- **Quando:** solo prima dell'inizio, cioè `dataOra.isAfter(adesso)`. All'ora esatta di inizio è già tardi. Vale per iscrizione, annullamento e uscita dalla lista.
+- **Iscrizione:** lo studente non deve essere già iscritto o in lista. Posti liberi: `CONFERMATA`; esauriti: `IN_ATTESA`. Controllo e inserimento nella stessa transazione, con lock sull'evento.
+- **Annullamento e uscita dalla lista:** la riga viene eliminata, non esiste lo stato `ANNULLATA`. Se era `CONFERMATA`, il primo in lista viene promosso nella stessa transazione.
+
+### 6.6 Permessi ed esiti
+- **Permessi:** ruolo e proprietà si verificano lato server a ogni richiesta, dentro la Facade tramite Autenticazione. Nascondere un pulsante non basta.
+- **Esito:** ogni operazione restituisce successo o motivo dell'errore, e per i dati non validi l'elenco dei campi da correggere.
+
+## 7. Convenzioni di codice
+
+### 7.1 Validazione
+Sta nell'Application Logic Layer. Quella in HTML o JavaScript è solo un aiuto per l'utente.
+
+### 7.2 Data e ora
+- L'ora corrente si legge da un `java.time.Clock` iniettato, mai da `LocalDateTime.now()` senza argomenti: senza, `TC_GE_1_06` non è riproducibile.
+- In esercizio il fuso è `Europe/Rome`.
+- Nelle query l'ora si passa come parametro, niente `NOW()`.
+
+### 7.3 SQL e JSP
+- SQL solo con `PreparedStatement`.
+- Nelle JSP l'output passa da `<c:out>` o `fn:escapeXml`; niente scriptlet.
+- Dopo ogni POST riuscito, redirect (Post/Redirect/Get).
+
+### 7.4 Nomi e configurazione
+- Nomi del dominio in italiano, come nei documenti (`Iscrizione`, `iscriviStudente`).
+- Credenziali del database in configurazione esterna, esclusa da Git.
+
+## 8. Testing
+- Test di unità JUnit sui 4 UC specificati, con category partition. Ogni metodo di test riporta l'ID del caso (`TC_GE_2_03`).
+- I test chiamano la Facade e usano `PersistenzaStub`, non MySQL e non Mockito.
+- Se un test fallisce, correggi il codice. Non cambiare input o oracolo: se sembrano sbagliati, segnalalo.
+
+## 9. Git
+- Sviluppo pull-based: un feature branch per ogni attività, mai commit diretti su `main`, pull request con revisione di un altro membro.
+- Commit piccoli, con l'ID del requisito o del caso di test quando c'è (`RF_GE_4: iscrizione con lista d'attesa`).
+
+## 10. Ordine di implementazione
+1. Schema, entity, Bridge con `PersistenzaStub`, Autenticazione.
+2. I 4 UC specificati con i loro test: `UC_GU_1`, `UC_GA_1`, `UC_GE_1`, `UC_GE_2`.
+3. `PersistenzaMySQL`, poi servlet e JSP.
+4. Gli altri requisiti a priorità Alta, poi quelli a priorità Media (`RF_GU_5`, `RF_GU_6`).
