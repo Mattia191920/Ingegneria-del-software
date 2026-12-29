@@ -17,10 +17,11 @@ Leggi solo quello che serve.
 | `docs/testing.md` | I 55 casi di test con input e oracoli | **Prima di toccare uno dei 4 UC** |
 
 ## 3. Stack tecnologico
-- Java 25 (JDK 25), Servlet e JSP, HTML, CSS, JavaScript.
+- Java 25 (JDK 25), Servlet 6.1 (`jakarta.servlet-api` 6.1.0) e JSP, HTML, CSS, JavaScript.
 - Apache Tomcat 11.0: i package sono `jakarta.*`, mai `javax.servlet.*`.
 - MySQL tramite JDBC. Niente ORM.
-- JUnit per i test di unità.
+- JUnit 6 (`junit-jupiter` 6.1.3) per i test di unità.
+- Build con Maven, packaging `war`.
 - Non aggiungere dipendenze senza chiedere.
 
 ## 4. Decisioni ancora aperte
@@ -31,7 +32,6 @@ Versioni, librerie e strumenti: chiedi conferma prima di aggiungerli.
 | # | Tema | Proposta |
 |---|---|---|
 | 1 | Versione di MySQL | 8.4 LTS (la 8.0 è fuori supporto da aprile 2026) |
-| 2 | Build tool e versione di JUnit | Maven; JUnit Jupiter |
 | 3 | Libreria per l'hash delle password | Una libreria BCrypt; in alternativa PBKDF2 del JDK, senza dipendenze |
 | 4 | Connection pool | `DataSource` JNDI con il pool incluso in Tomcat; in alternativa HikariCP. Mai `DriverManager.getConnection` a ogni richiesta |
 | 5 | Strumenti per la premialità dello SoW | JaCoCo (almeno 0.8.14, per Java 25) e continuous integration. Lo SoW nomina Travis: chiedere al docente se va bene GitHub Actions |
