@@ -36,7 +36,16 @@ Pagine e servlet, integrazione, sistema, prestazioni, iscrizioni contemporanee (
 - Permette di caricare lo stato iniziale e di leggere i dati salvati.
 - Può far fallire a comando salvataggio, aggiornamento o eliminazione.
 
-### 2.4 Casi falliti
+### 2.4 Oracoli e codici di `Esito`
+Corrispondenze meno ovvie; l'elenco completo è in `docs/architecture.md`, sez. 5.5.
+
+| Casi | Codice |
+|---|---|
+| `TC_GA_1_05` | `DATI_NON_VALIDI`, campo `idAssociazione` |
+| `TC_GA_1_06` | `NON_TROVATO` |
+| `TC_GE_2_06`, `TC_GE_2_07` | `GIA_ISCRITTO`, con due messaggi diversi |
+
+### 2.5 Casi falliti
 Un caso fallito si registra nel Test Incident Report con ID, versione del codice, risultato atteso e osservato. Dopo una correzione si rieseguono tutti i casi.
 
 ## 3. TCS_GA_1: approvazione e rifiuto di un'associazione

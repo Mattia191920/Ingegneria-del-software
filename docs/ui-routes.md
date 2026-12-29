@@ -17,6 +17,7 @@ Fonti: RAD 1.0 (path navigazionali `PN_1`–`PN_4`, mock-up `MU_1`–`MU_5`), SD
 ### 1.3 Sessione e permessi
 - L'ID dell'utente si legge solo dalla sessione (`SessioneUtente`), mai da un campo nascosto o dall'URL. Vedi `docs/architecture.md`, sez. 4.
 - Utente non autenticato su una pagina riservata: redirect a `/login`.
+- Utente già autenticato su `/login` o `/registrazione`: redirect alla sua pagina iniziale (vedi "Dopo il login"). Lo decide la servlet.
 - Ruolo o proprietà sbagliati: 403 con messaggio.
 
 ### 1.4 CSRF **[proposta]**
@@ -32,14 +33,14 @@ Fonti: RAD 1.0 (path navigazionali `PN_1`–`PN_4`, mock-up `MU_1`–`MU_5`), SD
 | `/registrazione` (`MU_2`) | GET, POST | Ospite | Scelta Studente o Associazione, con i relativi campi |
 | `/login` | GET, POST | Ospite | Email e password. Associazione non validata: "richiesta ancora in valutazione" |
 | `/logout` | POST | Autenticati | Invalida la sessione e torna al catalogo |
-| `/profilo` (`PN_2`–`4`) | GET, POST | Autenticati | Password per tutti; nome e cognome per lo studente; descrizione per l'associazione |
+| `/profilo` (`PN_2`–`4`) | GET, POST | Autenticati | Password per tutti, chiedendo quella attuale; nome e cognome per lo studente; descrizione per l'associazione |
 
 **Dopo il login:** studente al catalogo, associazione a `/dashboard`, amministratore al pannello.
 
 ### 2.2 GestioneEventiView
 | Rotta | Metodi | Accesso | Contenuto |
 |---|---|---|---|
-| `/eventi` (`MU_1`) | GET | Tutti | Home e catalogo. Filtro per categoria letto dalla tabella `CATEGORIA`, più "Tutti" |
+| `/eventi` (`MU_1`) | GET | Tutti | Home e catalogo. Tutti gli eventi, anche passati, prima i futuri dal più vicino, poi i passati dal più recente. Filtro per categoria letto dalla tabella `CATEGORIA`, più "Tutti" |
 | `/eventi/{id}` (`MU_3`) | GET | Tutti | Dettaglio. "Iscriviti" per lo studente se l'evento non è iniziato; "Elimina evento" per l'organizzatore e per l'amministratore |
 | `/eventi/{id}/iscrizione` **(p)** | POST | Studente | Iscrizione o lista d'attesa |
 | `/eventi/{id}/annulla` **(p)** | POST | Studente | Annullamento o uscita dalla lista |
@@ -49,14 +50,14 @@ Fonti: RAD 1.0 (path navigazionali `PN_1`–`PN_4`, mock-up `MU_1`–`MU_5`), SD
 | `/dashboard` (`PN_3`) | GET | Associazione | "I miei eventi": crea, elimina, iscritti e lista d'attesa |
 | `/dashboard/crea-evento` (`MU_4`) | GET, POST | Associazione, Amministratore | Form di creazione |
 
-**Scheda del catalogo:** categoria, organizzatore, titolo, descrizione breve, data e ora, luogo, disponibilità ("18 / 50 posti" oppure "Lista d'attesa (3)").
+**Scheda del catalogo:** categoria, organizzatore, titolo, descrizione breve, data e ora, luogo, disponibilità ("18 / 50 posti" oppure "Lista d'attesa (3)"). Se l'organizzatore è l'amministratore si mostra "Università di Salerno".
 
 ### 2.3 AmministrazioneView
 | Rotta | Metodi | Accesso | Contenuto |
 |---|---|---|---|
 | `/admin/richieste` (`MU_5`) | GET, POST | Amministratore | Richieste in attesa con dettaglio, "Approva account", "Rifiuta richiesta" |
 | `/admin/account` **(p)** | GET, POST | Amministratore | Studenti e associazioni, con eliminazione |
-| `/admin/eventi` **(p)** | GET | Amministratore | Eventi da moderare, con rimando al dettaglio |
+| `/admin/eventi` **(p)** | GET | Amministratore | Eventi da moderare, con rimando al dettaglio. Usa lo stesso metodo del catalogo |
 
 Le tre pagine sono le schede del pannello, con il pulsante "+ Crea nuovo evento" che porta a `/dashboard/crea-evento`.
 
@@ -84,6 +85,10 @@ L'asterisco indica un campo obbligatorio.
 - Ora*
 - Luogo*
 - Descrizione
+
+### 3.4 Modifica password
+- Password attuale*
+- Nuova password*, con lo stesso aiuto della registrazione
 
 ## 4. Differenze tra RAD e SDD
 `PN_3` e `PN_4` indicano il dettaglio evento in sola lettura per associazione e amministratore. L'SDD mette invece il comando di eliminazione nel dettaglio, come `SC_GA_2`. Qui vale l'SDD.

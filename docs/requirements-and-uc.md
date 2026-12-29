@@ -82,6 +82,12 @@ In caso di conflitto l'affidabilità dei dati (DG_5) viene prima del tempo di ri
 | Richieste associazioni: elenco, approva, rifiuta | – | – | – | sì |
 | Eliminazione account (studenti e associazioni) | – | – | – | sì |
 
+Precisazioni non presenti nei documenti, approvate il 29/12/2026:
+- La modifica della password richiede quella attuale.
+- Il catalogo mostra tutti gli eventi, anche passati, prima i futuri dal più vicino, poi i passati dal più recente.
+- L'amministratore può eliminare anche un'associazione `IN_ATTESA`: equivale al rifiuto.
+- Un account amministratore non si elimina: accesso negato.
+
 ## 4. Casi d'uso specificati
 I codici dei flussi (`4.a`, `6.b`) sono quelli del RAD e compaiono negli oracoli di `docs/testing.md`.
 
