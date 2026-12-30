@@ -1,0 +1,21 @@
+package it.unisa.unisaevent.logic.comune;
+
+public enum Codice {
+    SUCCESSO,
+    ISCRIZIONE_CONFERMATA,
+    IN_LISTA_ATTESA,
+
+    DATI_NON_VALIDI,
+    EMAIL_GIA_REGISTRATA,
+    NON_TROVATO,
+
+    ACCESSO_NEGATO,
+    CREDENZIALI_NON_VALIDE,
+    ACCOUNT_IN_VALUTAZIONE,
+
+    GIA_ATTIVO,
+    GIA_ISCRITTO,
+    EVENTO_INIZIATO,
+
+    ERRORE_INTERNO
+}

@@ -41,7 +41,7 @@ Fonte: SDD 1.0, sez. 3.4. La versione di MySQL non è fissata nell'SDD; serve al
 |---|---|---|
 | `ID_utente` | INT | PK, FK → `UTENTE(ID_utente)` |
 
-Account predefiniti, inseriti dallo script iniziale con la password già in forma di hash.
+Account predefiniti, inseriti dallo script iniziale con la password già in forma di hash. Non c'è un nome: l'applicazione mostra il testo fisso "Università di Salerno" **[proposta]**.
 
 ### 2.5 CATEGORIA
 | Colonna | Tipo | Vincoli |
@@ -85,6 +85,7 @@ La chiave primaria è composta: `(ID_studente, ID_evento)`.
 2. `UTENTE.Ruolo` coerente con la tabella figlia; le due righe si inseriscono nella stessa transazione.
 3. Validazione di email e password prima dell'hash. Password: almeno 8 caratteri, almeno una lettera e una cifra, simboli ammessi.
 4. Email normalizzata (senza spazi ai lati, minuscola) prima di confrontarla e salvarla. Se due registrazioni arrivano insieme, la violazione di `UNIQUE` va tradotta in "email già registrata" (flusso `6.b`), non in errore interno.
+5. **[proposta]** Lunghezze massime delle colonne `VARCHAR`, anche per eventi: un testo più lungo dà `DATI_NON_VALIDI` sul campo, non un errore interno.
 
 ### 3.2 Eventi e iscrizioni
 "Adesso" arriva da Java come parametro, non da `NOW()`.
@@ -125,6 +126,6 @@ La cascata cancella le iscrizioni ma non promuove nessuno, mentre `RF_GE_6` chie
 2. Sempre con `FOR UPDATE`, gli eventi non ancora iniziati in cui è `CONFERMATA`, in ordine di `ID_evento`.
 3. `DELETE FROM UTENTE`.
 4. Per ciascuno di quegli eventi, promuovi il primo in lista.
-5. Commit. In caso di deadlock MySQL annulla una delle transazioni: l'operazione si ripete da capo.
+5. Commit. In caso di deadlock MySQL annulla una delle transazioni: l'operazione si ripete da capo, al massimo 3 tentativi, dentro `PersistenzaMySQL.eseguiInTransazione`.
 
-La promozione è un'operazione di `PersistenzaIscrizioni`, così GestioneAccount e GestioneIscrizioni la usano senza dipendere l'una dall'altra.
+La promozione è il metodo `default` `promuoviPrimo` di `Persistenza`, così GestioneAccount e GestioneIscrizioni la usano senza dipendere l'uno dall'altro.
