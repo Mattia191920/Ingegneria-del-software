@@ -6,7 +6,7 @@ Fonti: Test Plan 1.0, Test Case Specification 1.0. In caso di differenze valgono
 
 ### 1.1 Approccio
 - **Livello:** unità, black-box, category partition. Quattro casi d'uso, 55 casi di test.
-- **Unità sotto test:** il metodo della Facade.
+- **Unità sotto test:** il metodo del control.
 - **Driver:** classe JUnit.
 - **Stub:** `PersistenzaStub` al posto di MySQL. Autenticazione è quella reale e legge i ruoli dallo stub.
 

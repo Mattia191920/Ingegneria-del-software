@@ -78,11 +78,13 @@ In caso di conflitto l'affidabilità dei dati (DG_5) viene prima del tempo di ri
 | Elenco delle proprie iscrizioni | – | sì | – | – |
 | Creazione evento | – | – | sì | sì |
 | Eliminazione evento | – | – | solo propri | qualsiasi |
-| Iscritti e lista d'attesa | – | – | solo propri eventi | sì |
+| Iscritti e lista d'attesa | – | – | solo propri eventi | solo propri eventi |
 | Richieste associazioni: elenco, approva, rifiuta | – | – | – | sì |
 | Eliminazione account (studenti e associazioni) | – | – | – | sì |
 
-Precisazioni non presenti nei documenti, approvate il 29/12/2026:
+**Iscritti e lista d'attesa:** la matrice dell'SDD li mostra all'amministratore per tutti gli eventi; qui vale `RF_GE_6`, che parla dei propri eventi. **Da aggiornare nell'SDD, sez. 3.5.**
+
+Precisazioni non presenti nei documenti **[proposta]**:
 - La modifica della password richiede quella attuale.
 - Il catalogo mostra tutti gli eventi, anche passati, prima i futuri dal più vicino, poi i passati dal più recente.
 - L'amministratore può eliminare anche un'associazione `IN_ATTESA`: equivale al rifiuto.

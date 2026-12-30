@@ -1,0 +1,5 @@
+# Copia questo file in db.properties, nella stessa cartella, e completa i valori.
+# db.properties è escluso da Git: non scrivere mai la password in questo file.
+db.url=jdbc:mysql://localhost:3306/unisaevent
+db.user=
+db.password=

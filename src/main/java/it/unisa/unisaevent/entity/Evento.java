@@ -15,18 +15,6 @@ public class Evento {
     private final Categoria categoria;
     private final UtenteRegistrato organizzatore;
 
-    /** Solo identificativo: gli altri dati si rileggono da Persistenza. */
-    public Evento(int id) {
-        this.id = id;
-        this.titolo = null;
-        this.descrizione = null;
-        this.dataOra = null;
-        this.luogo = null;
-        this.capienza = 0;
-        this.categoria = null;
-        this.organizzatore = null;
-    }
-
     /**
      * @param descrizione   può essere null
      * @param organizzatore un'associazione o un amministratore
